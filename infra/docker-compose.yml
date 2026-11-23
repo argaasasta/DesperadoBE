@@ -1,0 +1,20 @@
+name: desperadobe
+services:
+  app:
+    build:
+      context: ..            # build dari root project (butuh src/, gradle/)
+      dockerfile: infra/Dockerfile
+    container_name: desperadobe-app
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: desperadobe-tunnel
+    depends_on:
+      - app
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN}
+    restart: unless-stopped
