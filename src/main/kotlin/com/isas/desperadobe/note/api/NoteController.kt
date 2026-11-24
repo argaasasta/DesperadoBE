@@ -1,0 +1,53 @@
+package com.isas.desperadobe.note.api
+
+import com.isas.desperadobe.note.application.CreateNoteUseCase
+import com.isas.desperadobe.note.application.DeleteNoteUseCase
+import com.isas.desperadobe.note.application.ListNotesUseCase
+import com.isas.desperadobe.note.application.UpdateNoteUseCase
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/notes")
+class NoteController(
+  private val createNoteUseCase: CreateNoteUseCase,
+  private val listNotesUseCase: ListNotesUseCase,
+  private val deleteNoteUseCase: DeleteNoteUseCase,
+  private val updateNoteUseCase: UpdateNoteUseCase
+) {
+
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  fun create(@RequestBody request: CreateNoteRequest): NoteResponse =
+    NoteResponse.from(createNoteUseCase.execute(request.title, request.content))
+
+  @GetMapping
+  fun list(): List<NoteResponse> =
+    listNotesUseCase.execute().map(NoteResponse::from)
+
+  @PutMapping("/{id}")
+  fun update(
+    @PathVariable id: UUID,
+    @RequestBody request: UpdateNoteRequest,
+  ): ResponseEntity<NoteResponse> {
+    val updated = updateNoteUseCase.execute(id, request.title, request.content)
+      ?: return ResponseEntity.notFound().build()
+
+    return ResponseEntity.ok(NoteResponse.from(updated))
+  }
+
+  @DeleteMapping("/{id}")
+  fun delete(@PathVariable id: UUID): ResponseEntity<Void> =
+    if (deleteNoteUseCase.execute(id)) ResponseEntity.noContent().build()
+    else ResponseEntity.notFound().build()
+}
