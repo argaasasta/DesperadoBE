@@ -1,0 +1,31 @@
+package com.isas.desperadobe.note.repository
+
+import com.isas.desperadobe.note.domain.Note
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.transaction.annotation.Transactional
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@Transactional
+class NoteRepositoryTests @Autowired constructor(
+  private val noteRepository: NoteRepository,
+) {
+
+  @Test
+  fun `should save and retrieve a note`() {
+    val saved = noteRepository.saveAndFlush(
+      Note(title = "Belajar JPA", content = "Catatan pertama"),
+    )
+
+    assertThat(saved.id).isNotNull()
+    assertThat(saved.createdAt).isNotNull()
+    assertThat(saved.updatedAt).isNotNull()
+
+    val found = noteRepository.findById(saved.id!!)
+    assertThat(found).isPresent
+    assertThat(found.get().title).isEqualTo("Belajar JPA")
+    assertThat(found.get().content).isEqualTo("Catatan pertama")
+  }
+}

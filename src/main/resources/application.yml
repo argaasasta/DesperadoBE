@@ -1,6 +1,17 @@
 spring:
   application:
     name: desperadobe
+  datasource:
+    url: jdbc:postgresql://localhost:5432/desperadobe
+    username: postgres
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
 
 server:
   port: 8081
