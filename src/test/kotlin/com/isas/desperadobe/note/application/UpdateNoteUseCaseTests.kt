@@ -1,10 +1,12 @@
 package com.isas.desperadobe.note.application
 
 import com.isas.desperadobe.note.domain.Note
+import com.isas.desperadobe.note.domain.NoteNotFoundException
 import com.isas.desperadobe.note.repository.NoteRepository
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.util.Optional
 import java.util.UUID
@@ -15,13 +17,12 @@ class UpdateNoteUseCaseTests {
   private val updateNoteUseCase = UpdateNoteUseCase(noteRepository)
 
   @Test
-  fun `mengembalikan null kalau note tidak ditemukan`() {
+  fun `melempar NoteNotFoundException kalau id tidak ada`() {
     val id = UUID.randomUUID()
-    every { noteRepository.findById(id) } returns Optional.empty<Note>()
+    every { noteRepository.findById(id) } returns Optional.empty()
 
-    val result = updateNoteUseCase.execute(id, "judul baru", null)
-
-    assertThat(result).isNull()
+    assertThatThrownBy { updateNoteUseCase.execute(id, "x", null) }
+      .isInstanceOf(NoteNotFoundException::class.java)
   }
 
   @Test
@@ -33,7 +34,7 @@ class UpdateNoteUseCaseTests {
     val result = updateNoteUseCase.execute(id, "judul baru", "konten baru")
 
     assertThat(result).isNotNull()
-    assertThat(result!!.title).isEqualTo("judul baru")
+    assertThat(result.title).isEqualTo("judul baru")
     assertThat(result.content).isEqualTo("konten baru")
   }
 

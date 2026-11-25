@@ -1,10 +1,12 @@
 package com.isas.desperadobe.note.application
 
+import com.isas.desperadobe.note.domain.NoteNotFoundException
 import com.isas.desperadobe.note.repository.NoteRepository
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -17,9 +19,8 @@ class DeleteNoteUseCaseTests {
     val id = UUID.randomUUID()
     every { noteRepository.existsById(id) } returns false
 
-    val result = deleteNoteUseCase.execute(id)
-
-    assertThat(result).isFalse()
+    assertThatThrownBy { deleteNoteUseCase.execute(id) }
+      .isInstanceOf(NoteNotFoundException::class.java)
     verify(exactly = 0) { noteRepository.deleteById(any()) }
   }
 
@@ -29,9 +30,7 @@ class DeleteNoteUseCaseTests {
     every { noteRepository.existsById(id) } returns true
     every { noteRepository.deleteById(id) } returns Unit
 
-    val result = deleteNoteUseCase.execute(id)
-
-    assertThat(result).isTrue()
+    deleteNoteUseCase.execute(id)
     verify(exactly = 1) { noteRepository.deleteById(id) }
   }
 }

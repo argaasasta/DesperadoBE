@@ -6,7 +6,6 @@ import com.isas.desperadobe.note.application.ListNotesUseCase
 import com.isas.desperadobe.note.application.UpdateNoteUseCase
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
-import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -39,15 +38,12 @@ class NoteController(
   fun update(
     @PathVariable id: UUID,
     @Valid @RequestBody request: UpdateNoteRequest,
-  ): ResponseEntity<NoteResponse> {
-    val updated =
-      updateNoteUseCase.execute(id, request.title, request.content) ?: return ResponseEntity.notFound().build()
-
-    return ResponseEntity.ok(NoteResponse.from(updated))
+  ): NoteResponse {
+    return NoteResponse.from(updateNoteUseCase.execute(id, request.title, request.content))
   }
 
   @DeleteMapping("/{id}")
-  fun delete(@PathVariable id: UUID): ResponseEntity<Void> =
-    if (deleteNoteUseCase.execute(id)) ResponseEntity.noContent().build()
-    else ResponseEntity.notFound().build()
+  fun delete(@PathVariable id: UUID) {
+    deleteNoteUseCase.execute(id)
+  }
 }
