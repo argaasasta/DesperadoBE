@@ -11,9 +11,8 @@ class DeleteNoteUseCase(
   private val noteRepository: NoteRepository,
 ) {
   @Transactional
-  fun execute(id: UUID): Boolean {
+  fun execute(id: UUID) {
     if (!noteRepository.existsById(id)) throw NoteNotFoundException(id)
     noteRepository.deleteById(id)
-    return true
   }
 }

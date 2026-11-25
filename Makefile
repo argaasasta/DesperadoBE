@@ -2,7 +2,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
 
-.PHONY: help db stop-db down up run test build logs psql restart clean
+.PHONY: help db stop-db down up run run-prod test build logs psql restart
 
 ## help: tampilkan daftar target
 help:

@@ -1,4 +1,4 @@
-package com.isas.desperadobe.note.api
+package com.isas.desperadobe.api
 
 data class ErrorResponse(
   val status: Int,

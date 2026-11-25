@@ -1,4 +1,4 @@
-package com.isas.desperadobe.note.api
+package com.isas.desperadobe.api
 
 import com.isas.desperadobe.note.domain.NoteNotFoundException
 import org.springframework.http.HttpStatus
