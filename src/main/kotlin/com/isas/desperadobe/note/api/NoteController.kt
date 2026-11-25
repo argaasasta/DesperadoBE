@@ -4,6 +4,7 @@ import com.isas.desperadobe.note.application.CreateNoteUseCase
 import com.isas.desperadobe.note.application.DeleteNoteUseCase
 import com.isas.desperadobe.note.application.ListNotesUseCase
 import com.isas.desperadobe.note.application.UpdateNoteUseCase
+import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import java.util.UUID
+import java.util.*
 
 @RestController
 @RequestMapping("/api/notes")
@@ -28,20 +29,19 @@ class NoteController(
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  fun create(@RequestBody request: CreateNoteRequest): NoteResponse =
+  fun create(@Valid @RequestBody request: CreateNoteRequest): NoteResponse =
     NoteResponse.from(createNoteUseCase.execute(request.title, request.content))
 
   @GetMapping
-  fun list(): List<NoteResponse> =
-    listNotesUseCase.execute().map(NoteResponse::from)
+  fun list(): List<NoteResponse> = listNotesUseCase.execute().map(NoteResponse::from)
 
   @PutMapping("/{id}")
   fun update(
     @PathVariable id: UUID,
-    @RequestBody request: UpdateNoteRequest,
+    @Valid @RequestBody request: UpdateNoteRequest,
   ): ResponseEntity<NoteResponse> {
-    val updated = updateNoteUseCase.execute(id, request.title, request.content)
-      ?: return ResponseEntity.notFound().build()
+    val updated =
+      updateNoteUseCase.execute(id, request.title, request.content) ?: return ResponseEntity.notFound().build()
 
     return ResponseEntity.ok(NoteResponse.from(updated))
   }
