@@ -1,4 +1,8 @@
 spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/desperadobe
+    username: postgres
+    password: postgres
   jpa:
     show-sql: false
 server:

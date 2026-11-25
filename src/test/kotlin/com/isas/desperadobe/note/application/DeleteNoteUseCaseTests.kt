@@ -15,7 +15,7 @@ class DeleteNoteUseCaseTests {
   private val deleteNoteUseCase = DeleteNoteUseCase(noteRepository)
 
   @Test
-  fun `mengembalikan false dan tidak menghapus kalau note tidak ada`() {
+  fun `throw NoteNotFoundException dan tidak menghapus kalau note tidak ada`() {
     val id = UUID.randomUUID()
     every { noteRepository.existsById(id) } returns false
 
@@ -25,7 +25,7 @@ class DeleteNoteUseCaseTests {
   }
 
   @Test
-  fun `menghapus dan mengembalikan true kalau note ada`() {
+  fun `menghapus kalau note ada`() {
     val id = UUID.randomUUID()
     every { noteRepository.existsById(id) } returns true
     every { noteRepository.deleteById(id) } returns Unit

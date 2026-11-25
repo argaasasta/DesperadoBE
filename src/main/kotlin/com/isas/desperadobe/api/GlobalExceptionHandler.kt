@@ -47,10 +47,4 @@ class GlobalExceptionHandler {
       ),
     )
   }
-
-  @ExceptionHandler(Exception::class)
-  fun handleAll(ex: Exception): ResponseEntity<Any> {
-    ex.printStackTrace()  // atau logging
-    return ResponseEntity.status(500).body(ex::class.simpleName)
-  }
 }
