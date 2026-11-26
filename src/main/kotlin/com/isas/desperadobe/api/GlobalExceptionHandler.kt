@@ -1,6 +1,8 @@
 package com.isas.desperadobe.api
 
+import com.isas.desperadobe.auth.domain.InvalidCredentialsException
 import com.isas.desperadobe.note.domain.NoteNotFoundException
+import com.isas.desperadobe.user.domain.EmailAlreadyExistsException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -47,4 +49,24 @@ class GlobalExceptionHandler {
       ),
     )
   }
+
+  @ExceptionHandler(EmailAlreadyExistsException::class)
+  fun handleEmailExists(ex: EmailAlreadyExistsException): ResponseEntity<ErrorResponse> =
+    ResponseEntity.status(HttpStatus.CONFLICT).body(
+      ErrorResponse(
+        status = 409,
+        error = "Conflict",
+        message = ex.message ?: "Email sudah terdaftar",
+      ),
+    )
+
+  @ExceptionHandler(InvalidCredentialsException::class)
+  fun handleInvalidCredentials(ex: InvalidCredentialsException): ResponseEntity<ErrorResponse> =
+    ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+      ErrorResponse(
+        status = 401,
+        error = "Unauthorized",
+        message = ex.message ?: "Email atau password salah",
+      ),
+    )
 }

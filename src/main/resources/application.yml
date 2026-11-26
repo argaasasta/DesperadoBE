@@ -17,3 +17,8 @@ server:
   port: 8081
   error:
     include-message: always
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:local-dev-secret-ganti-di-produksi-minimal-32-char}
+    expiration: 3600   # detik

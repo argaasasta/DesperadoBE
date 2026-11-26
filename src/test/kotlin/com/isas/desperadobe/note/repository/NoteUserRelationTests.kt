@@ -29,7 +29,7 @@ class NoteUserRelationTests @Autowired constructor(
   @Test
   fun `note bisa dihubungkan ke user`() {
     val user = userRepository.saveAndFlush(
-      User(email = "arga@example.com", name = "Arga"),
+      User(email = "arga@example.com", name = "Arga", passwordHash = "bukan-hash-nyata"),
     )
 
     val note = Note(title = "Catatan Arga", content = "halo")

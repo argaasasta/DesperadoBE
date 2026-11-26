@@ -19,6 +19,9 @@ class User(
 
   @Column(nullable = false)
   var name: String,
+
+  @Column(name = "password_hash", nullable = false)
+  var passwordHash: String,
 ) {
   @Id
   @GeneratedValue(strategy = GenerationType.UUID)

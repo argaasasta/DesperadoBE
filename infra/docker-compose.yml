@@ -13,6 +13,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${POSTGRES_DB:-desperadobe}
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - APP_JWT_SECRET=${JWT_SECRET:-local-dev-secret-ganti-di-produksi-minimal-32-char}
     depends_on:
       - db
     restart: unless-stopped
