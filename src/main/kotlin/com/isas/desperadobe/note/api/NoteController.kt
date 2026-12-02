@@ -45,11 +45,16 @@ class NoteController(
     @RequestParam(required = false) q: String?,
     @RequestParam(defaultValue = "0") page: Int,
     @RequestParam(defaultValue = "10") size: Int,
+    @RequestParam(defaultValue = DEFAULT_SORT) sort: String,
+    @RequestParam(defaultValue = "asc") dir: String,
   ): PagedNoteResponse {
+    val direction = if (dir.equals("desc", ignoreCase = true)) Sort.Direction.DESC else Sort.Direction.ASC
+    val sortBy = if (sort in ALLOWED_SORTS) sort else DEFAULT_SORT
+
     val pageable = PageRequest.of(
       page,
       size.coerceIn(1, 100),           // batas: min 1, max 100
-      Sort.by(Sort.Direction.DESC, "createdAt"),
+      Sort.by(direction, sortBy),
     )
     val result = listNotesUseCase.execute(principal.id, q, pageable)
       .map(NoteResponse::from)         // map Page<Note> -> Page<NoteResponse>
@@ -69,5 +74,10 @@ class NoteController(
   @ResponseStatus(HttpStatus.NO_CONTENT)
   fun delete(@PathVariable id: UUID, @AuthenticationPrincipal principal: AuthenticatedUser) {
     deleteNoteUseCase.execute(id, principal.id)
+  }
+
+  companion object {
+    private val ALLOWED_SORTS = setOf("createdAt", "updatedAt", "title")
+    private const val DEFAULT_SORT = "createdAt"
   }
 }
