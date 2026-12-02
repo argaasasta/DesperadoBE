@@ -6,6 +6,8 @@ import com.isas.desperadobe.note.application.DeleteNoteUseCase
 import com.isas.desperadobe.note.application.ListNotesUseCase
 import com.isas.desperadobe.note.application.UpdateNoteUseCase
 import jakarta.validation.Valid
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.*
@@ -37,8 +40,20 @@ class NoteController(
     NoteResponse.from(createNoteUseCase.execute(request.title, request.content, principal.id))
 
   @GetMapping
-  fun list(@AuthenticationPrincipal principal: AuthenticatedUser): List<NoteResponse> =
-    listNotesUseCase.execute(principal.id).map(NoteResponse::from)
+  fun list(
+    @AuthenticationPrincipal principal: AuthenticatedUser,
+    @RequestParam(defaultValue = "0") page: Int,
+    @RequestParam(defaultValue = "10") size: Int,
+  ): PagedNoteResponse {
+    val pageable = PageRequest.of(
+      page,
+      size.coerceIn(1, 100),           // batas: min 1, max 100
+      Sort.by(Sort.Direction.DESC, "createdAt"),
+    )
+    val result = listNotesUseCase.execute(principal.id, pageable)
+      .map(NoteResponse::from)         // map Page<Note> -> Page<NoteResponse>
+    return PagedNoteResponse.from(result)
+  }
 
   @PutMapping("/{id}")
   fun update(
@@ -50,6 +65,7 @@ class NoteController(
   }
 
   @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   fun delete(@PathVariable id: UUID, @AuthenticationPrincipal principal: AuthenticatedUser) {
     deleteNoteUseCase.execute(id, principal.id)
   }
