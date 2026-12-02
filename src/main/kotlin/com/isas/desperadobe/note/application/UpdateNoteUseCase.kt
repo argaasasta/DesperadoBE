@@ -5,7 +5,7 @@ import com.isas.desperadobe.note.domain.NoteNotFoundException
 import com.isas.desperadobe.note.repository.NoteRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.UUID
+import java.util.*
 
 @Service
 class UpdateNoteUseCase(
@@ -20,8 +20,9 @@ class UpdateNoteUseCase(
   Kalau`@Transactional` -nya dihapus, dirty checking mati dan update kamu hilang tanpa error. Jadi anotasi itu bukan dekorasi di sini.
    */
   @Transactional
-  fun execute(id: UUID, title: String, content: String?): Note {
-    val note = noteRepository.findById(id).orElse(null) ?: throw NoteNotFoundException(id)
+  fun execute(id: UUID, title: String, content: String?, userId: UUID): Note {
+    val note = noteRepository.findByIdAndUser_Id(id, userId).orElse(null)
+      ?: throw NoteNotFoundException(id)
 
     note.title = title
     note.content = content

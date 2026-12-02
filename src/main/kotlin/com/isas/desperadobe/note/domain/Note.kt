@@ -21,6 +21,10 @@ class Note(
   @Column(nullable = false)
   var title: String,
 
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "user_id", nullable = false)
+  var user: User,
+
   @Column(columnDefinition = "text")
   var content: String? = null,
 ) {
@@ -35,8 +39,4 @@ class Note(
   @UpdateTimestamp
   @Column(name = "updated_at", nullable = false)
   var updatedAt: Instant? = null
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "user_id")
-  var user: User? = null
 }

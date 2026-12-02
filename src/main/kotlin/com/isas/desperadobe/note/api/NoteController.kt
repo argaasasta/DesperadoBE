@@ -1,11 +1,13 @@
 package com.isas.desperadobe.note.api
 
+import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.note.application.CreateNoteUseCase
 import com.isas.desperadobe.note.application.DeleteNoteUseCase
 import com.isas.desperadobe.note.application.ListNotesUseCase
 import com.isas.desperadobe.note.application.UpdateNoteUseCase
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -28,22 +30,27 @@ class NoteController(
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  fun create(@Valid @RequestBody request: CreateNoteRequest): NoteResponse =
-    NoteResponse.from(createNoteUseCase.execute(request.title, request.content))
+  fun create(
+    @AuthenticationPrincipal principal: AuthenticatedUser,
+    @Valid @RequestBody request: CreateNoteRequest
+  ): NoteResponse =
+    NoteResponse.from(createNoteUseCase.execute(request.title, request.content, principal.id))
 
   @GetMapping
-  fun list(): List<NoteResponse> = listNotesUseCase.execute().map(NoteResponse::from)
+  fun list(@AuthenticationPrincipal principal: AuthenticatedUser): List<NoteResponse> =
+    listNotesUseCase.execute(principal.id).map(NoteResponse::from)
 
   @PutMapping("/{id}")
   fun update(
     @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: AuthenticatedUser,
     @Valid @RequestBody request: UpdateNoteRequest,
   ): NoteResponse {
-    return NoteResponse.from(updateNoteUseCase.execute(id, request.title, request.content))
+    return NoteResponse.from(updateNoteUseCase.execute(id, request.title, request.content, principal.id))
   }
 
   @DeleteMapping("/{id}")
-  fun delete(@PathVariable id: UUID) {
-    deleteNoteUseCase.execute(id)
+  fun delete(@PathVariable id: UUID, @AuthenticationPrincipal principal: AuthenticatedUser) {
+    deleteNoteUseCase.execute(id, principal.id)
   }
 }

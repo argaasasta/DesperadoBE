@@ -20,25 +20,35 @@ class NoteUserRelationTests @Autowired constructor(
 ) {
 
   @Test
-  fun `note bisa disimpan tanpa user (user_id nullable)`() {
-    val saved = noteRepository.saveAndFlush(Note(title = "Tanpa pemilik"))
-
-    assertThat(saved.user).isNull()
-  }
-
-  @Test
-  fun `note bisa dihubungkan ke user`() {
+  fun `note tersimpan bersama pemiliknya`() {
     val user = userRepository.saveAndFlush(
-      User(email = "arga@example.com", name = "Arga", passwordHash = "bukan-hash-nyata"),
+      User(email = "arga@example.com", name = "Arga", passwordHash = "hash"),
     )
 
-    val note = Note(title = "Catatan Arga", content = "halo")
-    note.user = user
-    val saved = noteRepository.saveAndFlush(note)
+    val saved = noteRepository.saveAndFlush(
+      Note(title = "Catatan Arga", user = user, content = "halo"),
+    )
 
     val found = noteRepository.findById(saved.id!!)
     assertThat(found).isPresent
-    assertThat(found.get().user?.email).isEqualTo("arga@example.com")
-    assertThat(found.get().user?.name).isEqualTo("Arga")
+    assertThat(found.get().user.email).isEqualTo("arga@example.com")
+    assertThat(found.get().user.name).isEqualTo("Arga")
+  }
+
+  @Test
+  fun `daftar note hanya berisi note milik user itu`() {
+    val arga = userRepository.saveAndFlush(
+      User(email = "arga@example.com", name = "Arga", passwordHash = "hash"),
+    )
+    val budi = userRepository.saveAndFlush(
+      User(email = "budi@example.com", name = "Budi", passwordHash = "hash"),
+    )
+    noteRepository.saveAndFlush(Note(title = "milik arga", user = arga))
+    noteRepository.saveAndFlush(Note(title = "milik budi", user = budi))
+
+    val result = noteRepository.findAllByUser_IdOrderByCreatedAtDesc(arga.id!!)
+
+    assertThat(result).hasSize(1)
+    assertThat(result[0].title).isEqualTo("milik arga")
   }
 }
