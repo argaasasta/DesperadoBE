@@ -42,6 +42,7 @@ class NoteController(
   @GetMapping
   fun list(
     @AuthenticationPrincipal principal: AuthenticatedUser,
+    @RequestParam(required = false) q: String?,
     @RequestParam(defaultValue = "0") page: Int,
     @RequestParam(defaultValue = "10") size: Int,
   ): PagedNoteResponse {
@@ -50,7 +51,7 @@ class NoteController(
       size.coerceIn(1, 100),           // batas: min 1, max 100
       Sort.by(Sort.Direction.DESC, "createdAt"),
     )
-    val result = listNotesUseCase.execute(principal.id, pageable)
+    val result = listNotesUseCase.execute(principal.id, q, pageable)
       .map(NoteResponse::from)         // map Page<Note> -> Page<NoteResponse>
     return PagedNoteResponse.from(result)
   }

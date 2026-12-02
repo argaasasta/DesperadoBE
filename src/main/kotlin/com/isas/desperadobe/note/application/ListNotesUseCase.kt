@@ -11,6 +11,10 @@ import java.util.*
 class ListNotesUseCase(
   private val noteRepository: NoteRepository,
 ) {
-  fun execute(userId: UUID, pageable: Pageable): Page<Note> =
-    noteRepository.findAllByUser_Id(userId, pageable)
+  fun execute(userId: UUID, keyword: String?, pageable: Pageable): Page<Note> =
+    if (keyword.isNullOrBlank()) {
+      noteRepository.findAllByUser_Id(userId, pageable)
+    } else {
+      noteRepository.searchByKeyword(userId, keyword.trim(), pageable)
+    }
 }
