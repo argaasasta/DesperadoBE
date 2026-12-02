@@ -204,6 +204,40 @@ Authorization: Bearer <token>
 
 Token ditandatangani dengan secret dari properti `app.jwt.secret` (diisi env var `JWT_SECRET` di produksi; di lokal ada default untuk dev). Karena `HS256` butuh kunci minimal 32 byte, secret default di lokal pun panjangnya ≥ 32 karakter.
 
+### Alur JWT
+
+**A. Login — dapat token**
+
+```
+POST /api/auth/login
+  -> AuthorizationFilter   : permitAll (tidak butuh token)
+  -> AuthController.login  -> LoginUseCase
+       1. userRepository.findByEmail(email)      # satu-satunya SELECT di alur ini
+       2. passwordEncoder.matches(raw, hash)     # verifikasi bcrypt
+       3. jwtService.generateToken(id, email)    # payload: sub, email, iat, exp; signWith(key)
+  -> LoginResponse { accessToken, tokenType }
+```
+
+**B. Request ber-token**
+
+```
+GET /api/notes    Authorization: Bearer <token>
+  -> SecurityContextHolderFilter  : siapkan SecurityContext kosong (stateless)
+  -> JwtAuthenticationFilter      : parse token -> set SecurityContext.authentication
+  -> AuthorizationFilter          : cek aturan authorizeHttpRequests
+         gagal  -> 401 (authenticationEntryPoint) / 403 (accessDeniedHandler)
+         lolos  -> DispatcherServlet -> Controller
+  -> @AuthenticationPrincipal principal: AuthenticatedUser
+```
+
+Rantai filter di atas dirakit **sekali saat startup** oleh bean `SecurityFilterChain` di `SecurityConfig`, lalu dijalankan **tiap request** oleh `FilterChainProxy` (didaftarkan Spring Boot sebagai filter servlet bernama `springSecurityFilterChain`).
+
+Verifikasi token (signature + `exp`) **dilakukan lokal, tanpa DB dan tanpa network**, di `JwtService.parse()` — yaitu pada tiap request ber-token, bukan sekali saat login. Token kedaluwarsa melempar `ExpiredJwtException` (subclass `JwtException`) -> authentication tidak dipasang -> 401.
+
+Setelah login server tidak menyimpan apa pun (tidak ada session). Itu inti **stateless**: identitas dibawa ulang oleh client di tiap request dan diverifikasi dari tanda tangannya. Database hanya disentuh saat login dan saat benar-benar butuh data user.
+
+Respons 401/403 memakai bentuk yang sama dengan error lain (`ErrorResponse`), supaya client cukup punya satu cara parsing error.
+
 ---
 
 ## Struktur paket

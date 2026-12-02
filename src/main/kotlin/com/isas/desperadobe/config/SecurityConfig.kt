@@ -1,9 +1,11 @@
 package com.isas.desperadobe.config
 
+import com.isas.desperadobe.api.ErrorResponse
 import com.isas.desperadobe.auth.security.JwtAuthenticationFilter
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
@@ -11,11 +13,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import tools.jackson.databind.ObjectMapper
 import kotlin.jvm.java
 
 @Configuration
 class SecurityConfig(
   private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+  private val objectMapper: ObjectMapper,
 ) {
 
   @Bean
@@ -34,22 +38,27 @@ class SecurityConfig(
       }
       .exceptionHandling {
         it.authenticationEntryPoint { _, res, _ ->
-          res.status = HttpServletResponse.SC_UNAUTHORIZED
-          res.characterEncoding = "UTF-8"
-          res.contentType = MediaType.APPLICATION_JSON_VALUE
-          res.writer.write(
-            """{"status":401,"error":"Unauthorized","message":"Token tidak ada atau tidak valid"}""",
-          )
+          writeError(res, HttpStatus.UNAUTHORIZED, "Token tidak ada atau tidak valid")
         }
         it.accessDeniedHandler { _, res, _ ->
-          res.status = HttpServletResponse.SC_FORBIDDEN
-          res.characterEncoding = "UTF-8"
-          res.contentType = MediaType.APPLICATION_JSON_VALUE
-          res.writer.write(
-            """{"status":403,"error":"Forbidden","message":"Akses ditolak"}""",
-          )
+          writeError(res, HttpStatus.FORBIDDEN, "Akses ditolak")
         }
       }
       .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
       .build()
+
+  private fun writeError(res: HttpServletResponse, status: HttpStatus, message: String) {
+    res.status = status.value()
+    res.characterEncoding = "UTF-8"
+    res.contentType = MediaType.APPLICATION_JSON_VALUE
+    res.writer.write(
+      objectMapper.writeValueAsString(
+        ErrorResponse(
+          status = status.value(),
+          error = status.reasonPhrase,
+          message = message,
+        ),
+      ),
+    )
+  }
 }
