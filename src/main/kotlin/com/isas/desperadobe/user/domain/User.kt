@@ -20,8 +20,11 @@ class User(
   @Column(nullable = false)
   var name: String,
 
-  @Column(name = "password_hash", nullable = false)
-  var passwordHash: String,
+  @Column(name = "password_hash")
+  var passwordHash: String?,
+
+  @Column(name = "google_sub", unique = true)
+  var googleSub: String? = null,
 ) {
   @Id
   @GeneratedValue(strategy = GenerationType.UUID)

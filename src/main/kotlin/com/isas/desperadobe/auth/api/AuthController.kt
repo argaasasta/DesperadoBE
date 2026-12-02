@@ -1,5 +1,6 @@
 package com.isas.desperadobe.auth.api
 
+import com.isas.desperadobe.auth.application.GoogleLoginUseCase
 import com.isas.desperadobe.auth.application.LoginUseCase
 import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.user.api.UserResponse
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController
 class AuthController(
   private val createUserUseCase: CreateUserUseCase,
   private val loginUseCase: LoginUseCase,
+  private val googleLoginUseCase: GoogleLoginUseCase,
 ) {
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
@@ -43,4 +45,10 @@ class AuthController(
   @GetMapping("/me")
   fun me(@AuthenticationPrincipal principal: AuthenticatedUser): MeResponse =
     MeResponse(id = principal.id, email = principal.email)
+
+  @PostMapping("/google")
+  fun google(@Valid @RequestBody request: GoogleLoginRequest): LoginResponse =
+    LoginResponse(
+      accessToken = googleLoginUseCase.execute(request.idToken),
+    )
 }

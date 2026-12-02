@@ -50,4 +50,15 @@ class LoginUseCaseTests {
       useCase.execute("a@b.com", "salah")
     }
   }
+
+  @Test
+  fun `throw InvalidCredentialsException kalau user tidak punya password (akun Google)`() {
+    val user = User(email = "a@b.com", name = "A", passwordHash = null)
+    user.id = UUID.randomUUID()
+    every { userRepository.findByEmail("a@b.com") } returns user
+
+    assertThrows<InvalidCredentialsException> {
+      useCase.execute("a@b.com", "apa saja")
+    }
+  }
 }

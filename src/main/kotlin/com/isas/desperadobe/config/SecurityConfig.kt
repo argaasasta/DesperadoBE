@@ -14,7 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 import tools.jackson.databind.ObjectMapper
-import kotlin.jvm.java
 
 @Configuration
 class SecurityConfig(
@@ -33,7 +32,11 @@ class SecurityConfig(
       .formLogin { it.disable() }     // matikan halaman login default
       .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
       .authorizeHttpRequests {
-        it.requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+        it.requestMatchers(
+          "/api/auth/register",
+          "/api/auth/login",
+          "/api/auth/google"
+        ).permitAll()
         it.anyRequest().authenticated()
       }
       .exceptionHandling {

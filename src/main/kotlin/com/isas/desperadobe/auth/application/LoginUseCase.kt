@@ -17,7 +17,11 @@ class LoginUseCase(
     val user = userRepository.findByEmail(email)
       ?: throw InvalidCredentialsException()
 
-    if (!passwordEncoder.matches(rawPassword, user.passwordHash)) {
+    // Akun Google tidak punya password -> tidak bisa login lewat jalur ini.
+    val passwordHash = user.passwordHash
+      ?: throw InvalidCredentialsException()
+
+    if (!passwordEncoder.matches(rawPassword, passwordHash)) {
       throw InvalidCredentialsException()
     }
 

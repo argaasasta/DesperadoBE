@@ -22,3 +22,5 @@ app:
   jwt:
     secret: ${JWT_SECRET:local-dev-secret-ganti-di-produksi-minimal-32-char}
     expiration: 3600   # detik
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:391970201304-gl1guqru0uqouppbt5h0o61i3j32oino.apps.googleusercontent.com}
