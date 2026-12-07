@@ -32,8 +32,12 @@ down:
 up:
 	$(COMPOSE) up -d --build
 
-## run: jalankan aplikasi via Gradle (butuh `make db` dulu)
+## run: jalankan aplikasi via Gradle (butuh `make db redis` dulu)
 run:
+	./gradlew bootRun
+
+## run: jalankan aplikasi via Gradle debug, butuh debug run di 5005
+run-debug:
 	./gradlew bootRun --debug-jvm
 
 ## run-prod: jalankan app dengan profile prod (DB dikarahkan ke localhost)

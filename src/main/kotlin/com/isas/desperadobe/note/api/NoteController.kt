@@ -5,6 +5,7 @@ import com.isas.desperadobe.note.application.CreateNoteUseCase
 import com.isas.desperadobe.note.application.DeleteNoteUseCase
 import com.isas.desperadobe.note.application.ListNotesUseCase
 import com.isas.desperadobe.note.application.UpdateNoteUseCase
+import com.isas.desperadobe.note.cache.NoteListCache
 import jakarta.validation.Valid
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -28,7 +29,8 @@ class NoteController(
   private val createNoteUseCase: CreateNoteUseCase,
   private val listNotesUseCase: ListNotesUseCase,
   private val deleteNoteUseCase: DeleteNoteUseCase,
-  private val updateNoteUseCase: UpdateNoteUseCase
+  private val updateNoteUseCase: UpdateNoteUseCase,
+  private val noteListCache: NoteListCache
 ) {
 
   @PostMapping
@@ -36,8 +38,12 @@ class NoteController(
   fun create(
     @AuthenticationPrincipal principal: AuthenticatedUser,
     @Valid @RequestBody request: CreateNoteRequest
-  ): NoteResponse =
-    NoteResponse.from(createNoteUseCase.execute(request.title, request.content, principal.id))
+  ): NoteResponse {
+    val note = createNoteUseCase.execute(request.title, request.content, principal.id)
+    noteListCache.evict(principal.id)
+    return NoteResponse.from(note)
+  }
+
 
   @GetMapping
   fun list(
@@ -56,9 +62,22 @@ class NoteController(
       size.coerceIn(1, 100),           // batas: min 1, max 100
       Sort.by(direction, sortBy),
     )
-    val result = listNotesUseCase.execute(principal.id, q, pageable)
-      .map(NoteResponse::from)         // map Page<Note> -> Page<NoteResponse>
-    return PagedNoteResponse.from(result)
+
+    val cacheable = q.isNullOrBlank() && page == 0 && pageable.pageSize == 10 &&
+        sortBy == DEFAULT_SORT && direction == Sort.Direction.ASC
+
+    // if there is cache return it
+    if (cacheable) {
+      val cachedResponse = noteListCache.get(principal.id)
+      if (cachedResponse != null) {
+        return cachedResponse  // Jalur 1: dari Redis. Berhenti di sini.
+      }
+    }
+
+    val result = listNotesUseCase.execute(principal.id, q, pageable).map(NoteResponse::from)
+    val response = PagedNoteResponse.from(result)
+    if (cacheable) noteListCache.put(principal.id, response)
+    return response
   }
 
   @PutMapping("/{id}")
@@ -67,13 +86,16 @@ class NoteController(
     @AuthenticationPrincipal principal: AuthenticatedUser,
     @Valid @RequestBody request: UpdateNoteRequest,
   ): NoteResponse {
-    return NoteResponse.from(updateNoteUseCase.execute(id, request.title, request.content, principal.id))
+    val note = updateNoteUseCase.execute(id, request.title, request.content, principal.id)
+    noteListCache.evict(principal.id)
+    return NoteResponse.from(note)
   }
 
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   fun delete(@PathVariable id: UUID, @AuthenticationPrincipal principal: AuthenticatedUser) {
     deleteNoteUseCase.execute(id, principal.id)
+    noteListCache.evict(principal.id)
   }
 
   companion object {
