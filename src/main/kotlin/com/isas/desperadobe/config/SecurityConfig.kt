@@ -36,7 +36,9 @@ class SecurityConfig(
           "/api/auth/register",
           "/api/auth/login",
           "/api/auth/google",
-          "/actuator/health"
+          "/actuator/health",
+          "/api/auth/refresh",
+          "/api/auth/logout"
         ).permitAll()
         it.anyRequest().authenticated()
       }

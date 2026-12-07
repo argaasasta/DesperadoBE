@@ -1,5 +1,6 @@
 package com.isas.desperadobe.auth.application
 
+import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.auth.domain.InvalidCredentialsException
 import com.isas.desperadobe.user.repository.UserRepository
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -10,10 +11,9 @@ import org.springframework.transaction.annotation.Transactional
 class LoginUseCase(
   private val userRepository: UserRepository,
   private val passwordEncoder: PasswordEncoder,
-  private val jwtService: JwtService,
 ) {
   @Transactional(readOnly = true)
-  fun execute(email: String, rawPassword: String): String {
+  fun execute(email: String, rawPassword: String): AuthenticatedUser {
     val user = userRepository.findByEmail(email)
       ?: throw InvalidCredentialsException()
 
@@ -25,6 +25,6 @@ class LoginUseCase(
       throw InvalidCredentialsException()
     }
 
-    return jwtService.generateToken(user.id!!, user.email)
+    return AuthenticatedUser(user.id!!, user.email)
   }
 }

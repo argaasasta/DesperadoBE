@@ -1,5 +1,6 @@
 package com.isas.desperadobe.auth.application
 
+import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.auth.domain.GoogleIdentity
 import com.isas.desperadobe.user.domain.EmailAlreadyExistsException
 import com.isas.desperadobe.user.domain.User
@@ -16,8 +17,7 @@ class GoogleLoginUseCaseTests {
 
   private val googleTokenVerifier = mockk<GoogleTokenVerifier>()
   private val userRepository = mockk<UserRepository>()
-  private val jwtService = mockk<JwtService>()
-  private val useCase = GoogleLoginUseCase(googleTokenVerifier, userRepository, jwtService)
+  private val useCase = GoogleLoginUseCase(googleTokenVerifier, userRepository)
 
   @Test
   fun `login Google untuk user baru membuat user dan mengembalikan token`() {
@@ -25,12 +25,12 @@ class GoogleLoginUseCaseTests {
     every { googleTokenVerifier.verify("TOKEN") } returns identity
     every { userRepository.findByGoogleSub("sub123") } returns null
     every { userRepository.findByEmail("g@b.com") } returns null
+    val savedId = UUID.randomUUID()
     every { userRepository.saveAndFlush(any<User>()) } answers {
-      firstArg<User>().apply { id = UUID.randomUUID() }
+      firstArg<User>().apply { id = savedId }
     }
-    every { jwtService.generateToken(any(), "g@b.com") } returns "JWT"
-
-    assertEquals("JWT", useCase.execute("TOKEN"))
+    val result = useCase.execute("TOKEN")
+    assertEquals(AuthenticatedUser(savedId, identity.email), result)
   }
 
   @Test
@@ -40,9 +40,8 @@ class GoogleLoginUseCaseTests {
     existing.id = UUID.randomUUID()
     every { googleTokenVerifier.verify("TOKEN") } returns identity
     every { userRepository.findByGoogleSub("sub123") } returns existing
-    every { jwtService.generateToken(existing.id!!, "g@b.com") } returns "JWT"
-
-    assertEquals("JWT", useCase.execute("TOKEN"))
+    val result = useCase.execute("TOKEN")
+    assertEquals(AuthenticatedUser(existing.id!!, existing.email), result)
     verify(exactly = 0) { userRepository.findByEmail(any()) }
   }
 

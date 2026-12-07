@@ -1,5 +1,6 @@
 package com.isas.desperadobe.auth.application
 
+import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.user.domain.EmailAlreadyExistsException
 import com.isas.desperadobe.user.domain.User
 import com.isas.desperadobe.user.repository.UserRepository
@@ -10,16 +11,15 @@ import org.springframework.transaction.annotation.Transactional
 class GoogleLoginUseCase(
   private val googleTokenVerifier: GoogleTokenVerifier,
   private val userRepository: UserRepository,
-  private val jwtService: JwtService,
 ) {
   @Transactional
-  fun execute(idToken: String): String {
+  fun execute(idToken: String): AuthenticatedUser {
     val identity = googleTokenVerifier.verify(idToken)
 
     // 1. Sudah pernah login Google? -> langsung masuk.
     val existingBySub = userRepository.findByGoogleSub(identity.sub)
     if (existingBySub != null) {
-      return jwtService.generateToken(existingBySub.id!!, existingBySub.email)
+      return AuthenticatedUser(existingBySub.id!!, existingBySub.email)
     }
 
     // 2. Belum pernah login Google, tapi email sudah dipakai akun lokal.
@@ -38,6 +38,6 @@ class GoogleLoginUseCase(
         googleSub = identity.sub,
       ),
     )
-    return jwtService.generateToken(user.id!!, user.email)
+    return AuthenticatedUser(user.id!!, user.email)
   }
 }

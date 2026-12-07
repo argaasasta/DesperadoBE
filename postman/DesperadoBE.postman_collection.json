@@ -27,6 +27,11 @@
       "type": "string"
     },
     {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "noteId",
       "value": "",
       "type": "string"
@@ -122,8 +127,10 @@
                   "});",
                   "",
                   "// Simpan token supaya request lain otomatis terautentikasi.",
-                  "pm.collectionVariables.set(\"token\", body.accessToken);",
-                  "console.log(\"token tersimpan (\" + body.accessToken.length + \" karakter)\");"
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', body.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+                  "}"
                 ]
               }
             }
@@ -205,7 +212,7 @@
                   "",
                   "if (pm.response.code === 200) {",
                   "  pm.collectionVariables.set(\"token\", pm.response.json().accessToken);",
-                  "  console.log(\"token Google-login tersimpan\");",
+                  "  pm.collectionVariables.set('refreshToken', pm.response.json().refreshToken);",
                   "}"
                 ]
               }
@@ -239,6 +246,50 @@
             },
             "description": "Tempel `id_token` Google (dari redirect browser) ke variable `idToken`, lalu jalankan request ini. Balas 409 kalau email sudah terdaftar lokal (harus login manual)."
           }
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Rotasi menghasilkan pasangan token baru', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.refreshToken).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.refreshToken).not.to.eql(pm.collectionVariables.get('refreshToken'));",
+              "  pm.collectionVariables.set('token', body.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+              "});"
+            ] }
+          }]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/api/auth/logout",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Logout berhasil', function () {",
+              "  pm.response.to.have.status(204);",
+              "  pm.collectionVariables.set('token', '');",
+              "  pm.collectionVariables.set('refreshToken', '');",
+              "});"
+            ] }
+          }]
         }
       ]
     },

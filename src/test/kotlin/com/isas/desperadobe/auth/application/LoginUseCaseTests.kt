@@ -1,5 +1,6 @@
 package com.isas.desperadobe.auth.application
 
+import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.auth.domain.InvalidCredentialsException
 import com.isas.desperadobe.user.domain.User
 import com.isas.desperadobe.user.repository.UserRepository
@@ -8,15 +9,14 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.security.crypto.password.PasswordEncoder
-import java.util.UUID
+import java.util.*
 import kotlin.test.assertEquals
 
 class LoginUseCaseTests {
 
   private val userRepository = mockk<UserRepository>()
   private val passwordEncoder = mockk<PasswordEncoder>()
-  private val jwtService = mockk<JwtService>()
-  private val useCase = LoginUseCase(userRepository, passwordEncoder, jwtService)
+  private val useCase = LoginUseCase(userRepository, passwordEncoder)
 
   @Test
   fun `mengembalikan token kalau kredensial valid`() {
@@ -25,9 +25,8 @@ class LoginUseCaseTests {
     user.id = id
     every { userRepository.findByEmail("a@b.com") } returns user
     every { passwordEncoder.matches("rahasia", "HASH") } returns true
-    every { jwtService.generateToken(id, "a@b.com") } returns "TOKEN"
-
-    assertEquals("TOKEN", useCase.execute("a@b.com", "rahasia"))
+    val result = useCase.execute("a@b.com", "rahasia")
+    assertEquals(AuthenticatedUser(id, "a@b.com"), result)
   }
 
   @Test
