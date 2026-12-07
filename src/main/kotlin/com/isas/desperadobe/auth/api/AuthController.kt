@@ -1,10 +1,12 @@
 package com.isas.desperadobe.auth.api
 
 import com.isas.desperadobe.auth.application.GoogleLoginUseCase
+import com.isas.desperadobe.auth.application.LoginRateLimiter
 import com.isas.desperadobe.auth.application.LoginUseCase
 import com.isas.desperadobe.auth.domain.AuthenticatedUser
 import com.isas.desperadobe.user.api.UserResponse
 import com.isas.desperadobe.user.application.CreateUserUseCase
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -21,6 +23,7 @@ class AuthController(
   private val createUserUseCase: CreateUserUseCase,
   private val loginUseCase: LoginUseCase,
   private val googleLoginUseCase: GoogleLoginUseCase,
+  private val loginRateLimiter: LoginRateLimiter
 ) {
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
@@ -34,13 +37,19 @@ class AuthController(
     )
 
   @PostMapping("/login")
-  fun login(@Valid @RequestBody request: LoginRequest): LoginResponse =
-    LoginResponse(
+  fun login(
+    @Valid @RequestBody request: LoginRequest,
+    httpRequest: HttpServletRequest
+  ): LoginResponse {
+    loginRateLimiter.check(httpRequest.remoteAddr)
+    return LoginResponse(
       accessToken = loginUseCase.execute(
         email = request.email,
         rawPassword = request.password,
-      ),
+      )
     )
+  }
+
 
   @GetMapping("/me")
   fun me(@AuthenticationPrincipal principal: AuthenticatedUser): MeResponse =

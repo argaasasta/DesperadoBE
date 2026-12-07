@@ -1,5 +1,6 @@
 package com.isas.desperadobe.api
 
+import com.isas.desperadobe.auth.application.LoginRateLimitExceededException
 import com.isas.desperadobe.auth.domain.InvalidCredentialsException
 import com.isas.desperadobe.note.domain.NoteNotFoundException
 import com.isas.desperadobe.user.domain.EmailAlreadyExistsException
@@ -68,5 +69,11 @@ class GlobalExceptionHandler {
         error = "Unauthorized",
         message = ex.message ?: "Email atau password salah",
       ),
+    )
+
+  @ExceptionHandler(LoginRateLimitExceededException::class)
+  fun handleLoginRateLimit(): ResponseEntity<ErrorResponse> =
+    ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(
+      ErrorResponse(429, "Too Many Requests", "Terlalu banyak percobaan login. Coba lagi nanti."),
     )
 }

@@ -13,6 +13,15 @@ spring:
       hibernate:
         format_sql: true
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always   # dev: biar kelihatan komponen redis UP/DOWN
+
 server:
   port: 8081
   error:

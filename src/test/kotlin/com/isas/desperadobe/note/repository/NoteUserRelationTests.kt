@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.context.annotation.Import
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -46,9 +48,14 @@ class NoteUserRelationTests @Autowired constructor(
     noteRepository.saveAndFlush(Note(title = "milik arga", user = arga))
     noteRepository.saveAndFlush(Note(title = "milik budi", user = budi))
 
-    val result = noteRepository.findAllByUser_IdOrderByCreatedAtDesc(arga.id!!)
+    val result = noteRepository.findAllByUser_Id(arga.id!!, PageRequest.of(
+      0,
+      10,           // batas: min 1, max 100
+      Sort.by(Sort.Direction.DESC, "createdAt"),
+    ))
 
     assertThat(result).hasSize(1)
-    assertThat(result[0].title).isEqualTo("milik arga")
+
+    assertThat(result.first().title).isEqualTo("milik arga")
   }
 }

@@ -2,7 +2,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
 
-.PHONY: help db stop-db down up run run-prod test build logs psql restart
+.PHONY: help db stop-db down up run run-prod test build logs psql restart redis redis-cli
 
 ## help: tampilkan daftar target
 help:
@@ -11,6 +11,14 @@ help:
 ## db: nyalakan Postgres (lokal)
 db:
 	$(COMPOSE) up -d db
+
+## redis: nyalakan Redis (lokal)
+redis:
+	$(COMPOSE) up -d redis
+
+## redis-cli: masuk ke shell Redis
+redis-cli:
+	$(COMPOSE) exec redis redis-cli
 
 ## stop-db: matikan Postgres tanpa hapus data
 stop-db:
@@ -26,7 +34,7 @@ up:
 
 ## run: jalankan aplikasi via Gradle (butuh `make db` dulu)
 run:
-	./gradlew bootRun
+	./gradlew bootRun --debug-jvm
 
 ## run-prod: jalankan app dengan profile prod (DB dikarahkan ke localhost)
 run-prod:

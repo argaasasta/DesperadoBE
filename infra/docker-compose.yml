@@ -14,8 +14,10 @@ services:
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - APP_JWT_SECRET=${JWT_SECRET:-local-dev-secret-ganti-di-produksi-minimal-32-char}
+      - SPRING_DATA_REDIS_HOST=redis
     depends_on:
       - db
+      - redis
     restart: unless-stopped
 
   db:
@@ -31,6 +33,15 @@ services:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    container_name: desperadobe-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
   tunnel:
     image: cloudflare/cloudflared:latest
     container_name: desperadobe-tunnel
@@ -41,3 +52,4 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
