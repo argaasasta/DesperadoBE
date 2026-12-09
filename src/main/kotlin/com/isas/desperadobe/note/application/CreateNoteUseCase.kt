@@ -10,10 +10,13 @@ import java.util.*
 class CreateNoteUseCase(
   private val noteRepository: NoteRepository,
   private val userRepository: UserRepository,
+  private val event: NoteEventPublisher
 ) {
   fun execute(title: String, content: String?, userId: UUID): Note {
     val userRef = userRepository.getReferenceById(userId)
-    return noteRepository.saveAndFlush(Note(title = title, user = userRef, content = content))
+    val saved = noteRepository.saveAndFlush(Note(title = title, user = userRef, content = content))
+    event.noteCreated(checkNotNull(saved.id))
+    return saved
   }
 
 }

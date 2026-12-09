@@ -2,7 +2,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
 
-.PHONY: help db stop-db down up run run-prod test build logs psql restart redis redis-cli
+.PHONY: help db stop-db down up run run-prod test build logs psql restart redis redis-cli kafka kafka-bash
 
 ## help: tampilkan daftar target
 help:
@@ -19,6 +19,14 @@ redis:
 ## redis-cli: masuk ke shell Redis
 redis-cli:
 	$(COMPOSE) exec redis redis-cli
+
+## kafka
+kafka:
+	$(COMPOSE) up -d kafka
+
+## kafka-bash
+kafka-bash:
+	$(COMPOSE) exec kafka bash
 
 ## stop-db: matikan Postgres tanpa hapus data
 stop-db:
